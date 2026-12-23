@@ -6,6 +6,12 @@ export interface ClientContext {
   base: string;
   /** Host label — the dotfile's, or a >= 8-char hash override. */
   host: string;
+  /**
+   * The label shared links are printed under: the recorded alias when there is
+   * one, else `host`. A hash override names another host, so it never applies
+   * the dotfile's alias.
+   */
+  shareLabel: string;
   passphrase: string;
   dotfilePath: string;
   dotfileDir: string;
@@ -23,9 +29,11 @@ export function loadContext(cwd: string, hashOverride: string | undefined): Clie
     throw new Error('no .plandrop found here or in any parent directory; run `plandrop create` first');
   }
   const dotfile = readDotfile(dotfilePath);
+  const host = hashOverride ?? dotfile.host;
   return {
     base: dotfile.domain,
-    host: hashOverride ?? dotfile.host,
+    host,
+    shareLabel: host === dotfile.host ? (dotfile.alias ?? host) : host,
     passphrase: dotfile.passphrase,
     dotfilePath,
     dotfileDir: dirname(dotfilePath),

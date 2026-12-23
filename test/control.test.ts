@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { compareSync } from 'bcryptjs';
 import { describe, expect, inject, it } from 'vitest';
@@ -136,6 +136,76 @@ describe('control plane remove', () => {
     expect(readFileSync(authFile, 'utf8').includes(`${host}:`)).toBe(true);
     // Untouched: the real passphrase still authorizes.
     expect((await davPut(host, passphrase)).status).toBe(201);
+  });
+});
+
+function aliasCall(method: string, creds: Created, alias?: string): Promise<HttpResult> {
+  return httpRequest({
+    port: controlPort,
+    method,
+    path: `/api/hosts/${creds.host}/aliases${alias === undefined ? '' : `/${alias}`}`,
+    hostHeader: domain,
+    auth: { user: creds.host, pass: creds.passphrase },
+  });
+}
+
+function read(label: string): Promise<HttpResult> {
+  return httpRequest({ port: apachePort, method: 'GET', path: '/', hostHeader: `${label}.${domain}` });
+}
+
+describe('control plane aliases', () => {
+  it('serves the host content under the alias until it is removed', async () => {
+    const creds = await create();
+    await davPut(creds.host, creds.passphrase);
+
+    expect((await aliasCall('PUT', creds, 'ctl-serve')).status).toBe(201);
+    const served = await read('ctl-serve');
+    expect(served.status).toBe(200);
+    expect(served.body.toString()).toBe('<h1>x</h1>');
+    const listed = await aliasCall('GET', creds);
+    expect(JSON.parse(listed.body.toString())).toEqual({ aliases: ['ctl-serve'] });
+
+    expect((await aliasCall('DELETE', creds, 'ctl-serve')).status).toBe(204);
+    expect((await read('ctl-serve')).status).toBe(404);
+    expect((await read(creds.host)).status).toBe(200);
+  });
+
+  it('refuses writes through an alias', async () => {
+    const creds = await create();
+    await aliasCall('PUT', creds, 'ctl-readonly');
+    const put = await httpRequest({
+      port: apachePort,
+      method: 'PUT',
+      path: '/index.html',
+      hostHeader: `ctl-readonly.${domain}`,
+      auth: { user: creds.host, pass: creds.passphrase },
+      body: 'x',
+    });
+    expect(put.status).toBe(401);
+  });
+
+  it('refuses wrong creds, bad names, and names held by another host', async () => {
+    const owner = await create();
+    const other = await create();
+    await aliasCall('PUT', owner, 'ctl-held');
+
+    for (const method of ['GET', 'PUT', 'DELETE']) {
+      const alias = method === 'GET' ? undefined : 'ctl-held';
+      expect((await aliasCall(method, { ...owner, passphrase: 'wrong' }, alias)).status).toBe(401);
+    }
+    expect((await aliasCall('PUT', other, 'ctl-held')).status).toBe(409);
+    expect((await aliasCall('PUT', other, owner.host)).status).toBe(409);
+    expect((await aliasCall('DELETE', other, 'ctl-held')).status).toBe(404);
+    expect((await aliasCall('PUT', other, '..%2Fescape')).status).toBe(400);
+    const listed = await aliasCall('GET', owner);
+    expect(JSON.parse(listed.body.toString())).toEqual({ aliases: ['ctl-held'] });
+  });
+
+  it('removes the aliases with the host', async () => {
+    const creds = await create();
+    await aliasCall('PUT', creds, 'ctl-swept');
+    expect((await remove(creds.host, creds.passphrase)).status).toBe(204);
+    expect(lstatSync(join(dataDir, 'hosts', 'ctl-swept'), { throwIfNoEntry: false })).toBeUndefined();
   });
 });
 

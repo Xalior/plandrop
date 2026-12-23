@@ -12,7 +12,7 @@ npx plandrop upload ./planfile.html                          # upload the file o
 # → share the printed https://<host>.plandrop.example.com/ link
 ```
 
-`upload`, `rotate`, and `remove` look for the nearest `.plandrop` file, checking the current
+`upload`, `alias`, `rotate`, and `remove` look for the nearest `.plandrop` file, checking the current
 directory and then each parent directory in turn. The `.plandrop` file holds your passphrase
 and grants write access to the host — treat it as a credential and keep it private.
 

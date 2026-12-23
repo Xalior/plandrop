@@ -77,7 +77,8 @@ export const COMMAND_USAGE: Record<CommandName, CommandUsage> = {
     summary: 'push a file or directory over authed WebDAV',
     synopsis: '<path> [remote-path] [--open]',
     detail: `  Pushes a file (or a directory, recursively) to the host in the nearest
-  .plandrop, printing every uploaded file's full shareable URL.
+  .plandrop, printing every uploaded file's full shareable URL, under the
+  host's alias when .plandrop records one.
 
   With no remote path, a file or directory publishes where you keep it,
   relative to the .plandrop's recorded localRoot when one is set, else to
@@ -162,6 +163,22 @@ export const COMMAND_USAGE: Record<CommandName, CommandUsage> = {
   nearest .plandrop, then the user or system config.`,
     examples: ['plandrop fixcss'],
   },
+  alias: {
+    summary: 'add, list or remove friendly names for the host',
+    synopsis: '[<name> | -d <name>]',
+    detail: `  Adds a second hostname that serves the same content as the host in the
+  nearest .plandrop, and prints its URL. With no name, lists the host's
+  aliases. An alias is for reading: uploads still go to the host itself.
+
+  The last alias added is recorded in .plandrop, and upload prints its links
+  under that name. Name an existing alias again to select it.
+
+  A name is 1-63 lowercase letters, digits or inner hyphens. A name another
+  host is using is refused. Removing the host removes its aliases.
+
+    -d, --delete        remove the named alias`,
+    examples: ['plandrop alias my-project', 'plandrop alias', 'plandrop alias -d my-project'],
+  },
   rotate: {
     summary: 'change the host passphrase',
     synopsis: '',
@@ -172,8 +189,8 @@ export const COMMAND_USAGE: Record<CommandName, CommandUsage> = {
   remove: {
     summary: 'delete the host and its content',
     synopsis: '',
-    detail: `  Deletes the host (content and credentials) and removes the local
-  .plandrop. The host URL 404s afterwards.`,
+    detail: `  Deletes the host (content, credentials and aliases) and removes the
+  local .plandrop. The host URL 404s afterwards.`,
     examples: ['plandrop remove'],
   },
   delete: {

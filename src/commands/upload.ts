@@ -47,7 +47,7 @@ export async function run(dispatch: Dispatch): Promise<number> {
 
   const anchor = mirrorAnchor(ctx.dotfileDir, ctx.dotfile.localRoot, process.cwd());
   const client = makeClient(ctx.base, ctx.host, ctx.passphrase);
-  const baseUri = hostBaseUri(ctx.base, ctx.host);
+  const baseUri = hostBaseUri(ctx.base, ctx.shareLabel);
   // Every published file reports its own URL, so a directory upload prints a
   // shareable link per file.
   const report = (local: string, remote: string): void => {
@@ -90,7 +90,7 @@ export async function run(dispatch: Dispatch): Promise<number> {
   }
 
   if (open) {
-    await openUrl(hostUrl(ctx.base, ctx.host));
+    await openUrl(hostUrl(ctx.base, ctx.shareLabel));
   }
 
   return 0;

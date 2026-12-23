@@ -2,10 +2,11 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { addAlias, isAliasName, listAliases, removeAlias, removeAllAliases } from './aliases';
 import { generateLabel, generatePassphrase } from './generate';
 import { hasEntry, removeEntry, setEntry, verifyEntry } from './htpasswd';
 import { listTemplates } from './templates';
-import type { CreateResponse, RotateResponse } from './types';
+import type { AliasesResponse, CreateResponse, RotateResponse } from './types';
 
 // The control plane is domain-free: it mints bare host labels and the shared
 // htpasswd. The client composes the full host.domain name from its own domain.
@@ -68,8 +69,48 @@ app.delete('/api/hosts/:host', async (c) => {
   if (!(await authorize(host, c.req.header('authorization')))) {
     return c.json({ error: 'unauthorized' }, 401);
   }
+  await removeAllAliases(HOSTS_DIR, host);
   await rm(join(HOSTS_DIR, host), { recursive: true, force: true });
   await removeEntry(AUTH_FILE, host);
+  return c.body(null, 204);
+});
+
+// Aliases: extra read-only names for a host, managed with that host's own
+// credentials. Writes stay on the host label, the only name Apache authorizes.
+app.get('/api/hosts/:host/aliases', async (c) => {
+  const host = c.req.param('host');
+  if (!(await authorize(host, c.req.header('authorization')))) {
+    return c.json({ error: 'unauthorized' }, 401);
+  }
+  return c.json({ aliases: await listAliases(HOSTS_DIR, host) } satisfies AliasesResponse);
+});
+
+app.put('/api/hosts/:host/aliases/:alias', async (c) => {
+  const { host, alias } = c.req.param();
+  if (!(await authorize(host, c.req.header('authorization')))) {
+    return c.json({ error: 'unauthorized' }, 401);
+  }
+  if (!isAliasName(alias)) {
+    return c.json(
+      { error: 'invalid alias: use 1-63 lowercase letters, digits or inner hyphens' },
+      400,
+    );
+  }
+  const result = await addAlias(HOSTS_DIR, host, alias);
+  if (result === 'taken') {
+    return c.json({ error: `name already in use: ${alias}` }, 409);
+  }
+  return c.body(null, result === 'added' ? 201 : 204);
+});
+
+app.delete('/api/hosts/:host/aliases/:alias', async (c) => {
+  const { host, alias } = c.req.param();
+  if (!(await authorize(host, c.req.header('authorization')))) {
+    return c.json({ error: 'unauthorized' }, 401);
+  }
+  if (!isAliasName(alias) || !(await removeAlias(HOSTS_DIR, host, alias))) {
+    return c.json({ error: `no such alias on this host: ${alias}` }, 404);
+  }
   return c.body(null, 204);
 });
 

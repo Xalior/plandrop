@@ -4,6 +4,13 @@
 
 ### Added
 
+- **`plandrop alias` gives a host a friendly hostname.** `plandrop alias my-project` adds
+  one and prints its URL, `plandrop alias` lists them, and `plandrop alias -d my-project`
+  removes one. Aliases are for reading; uploads still go to the generated hostname.
+  The last alias added is recorded in `.plandrop`, and `upload` prints its links under it.
+  `remove` deletes a host's aliases with the host. Needs an updated control plane as well
+  as an updated client.
+
 - **A new theme, F4 Terminal · Operator Console (`f4terminal`).** An original
   Bootstrap 5 text-workstation design with warm text and cyan controls on a
   dark screen, plus a light appearance with ivory surfaces, dark ink, and deep

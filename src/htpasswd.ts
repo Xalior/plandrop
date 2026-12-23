@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { compareSync, hashSync } from 'bcryptjs';
+import { Mutex } from './mutex';
 
 const BCRYPT_COST = 10;
 
@@ -9,19 +10,6 @@ const BCRYPT_COST = 10;
  * Serialises htpasswd edits in-process so concurrent writes can't interleave.
  * The file is the single source of truth; every edit is read-modify-write.
  */
-class Mutex {
-  private tail: Promise<void> = Promise.resolve();
-
-  run<T>(task: () => Promise<T>): Promise<T> {
-    const result = this.tail.then(task);
-    this.tail = result.then(
-      () => undefined,
-      () => undefined,
-    );
-    return result;
-  }
-}
-
 const lock = new Mutex();
 
 async function readEntries(file: string): Promise<Map<string, string>> {

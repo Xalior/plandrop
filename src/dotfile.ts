@@ -18,6 +18,8 @@ export interface Dotfile {
   domain: string;
   host: string;
   passphrase: string;
+  /** The alias `upload` prints links under, in place of `host`. */
+  alias?: string;
   /**
    * The template this location defaults to, stored as-is (may be the `default`
    * alias) and resolved to a concrete name at `newdoc` time. Optional — a
@@ -76,6 +78,7 @@ export function readDotfile(path: string): Dotfile {
     typeof parsed.domain !== 'string' ||
     typeof parsed.host !== 'string' ||
     typeof parsed.passphrase !== 'string' ||
+    !isOptionalString(parsed.alias) ||
     !isOptionalString(parsed.template) ||
     !isOptionalString(parsed.hookWatch) ||
     !isOptionalHookPublish(parsed.hookPublish) ||
@@ -89,6 +92,9 @@ export function readDotfile(path: string): Dotfile {
     host: parsed.host,
     passphrase: parsed.passphrase,
   };
+  if (parsed.alias !== undefined) {
+    dotfile.alias = parsed.alias;
+  }
   if (parsed.template !== undefined) {
     dotfile.template = parsed.template;
   }
@@ -188,7 +194,7 @@ export function tryReadDotfileConfig(dir: string): DotfileConfig | undefined {
 }
 
 /**
- * Merge preference keys into the `.plandrop` in `dir`, creating the file if
+ * Merge preference keys, or the host's `alias`, into the `.plandrop` in `dir`, creating the file if
  * absent. Every existing key — host, passphrase, anything unrecognized — is
  * preserved; only the given keys are set (a key given as `undefined`, e.g.
  * clearing `localRoot`, is removed rather than left stale). Same 0600 atomic
@@ -196,7 +202,7 @@ export function tryReadDotfileConfig(dir: string): DotfileConfig | undefined {
  * nothing leaves the file untouched: the `version` stamp records the client
  * that last MUTATED the file, so a no-op run must not claim it.
  */
-export function mergeDotfileConfig(dir: string, patch: DotfileConfig): string {
+export function mergeDotfileConfig(dir: string, patch: DotfileConfig & Pick<Dotfile, 'alias'>): string {
   const path = join(dir, DOTFILE_NAME);
   const existing = existsSync(path)
     ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>)

@@ -1,3 +1,4 @@
+import { run as alias } from './commands/alias';
 import { run as index } from './commands/autoindex';
 import { run as create } from './commands/create';
 import { run as deleteFile } from './commands/delete';
@@ -21,6 +22,7 @@ const HANDLERS: Record<CommandName, Handler> = {
   upload,
   index,
   fixcss,
+  alias,
   rotate,
   remove,
   delete: deleteFile,

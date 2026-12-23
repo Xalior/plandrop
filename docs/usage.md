@@ -25,6 +25,7 @@ npx plandrop upload ./planfile.html
 | `upload <path> [remote]` | Publish a file or a directory (recursively) to your host over authenticated WebDAV. |
 | `index [hero-file]` | Publish the header and footer that wrap a directory listing when a directory has no `index.html`, optionally with a hero section from a local file. `index --clear` removes them again. |
 | `fixcss` | Rewrite the theme links in your local HTML documents so each one names the server outright, so a document keeps its styling wherever it is opened. |
+| `alias [name]` | Give the host a friendly second hostname. With no name, list the host's aliases. `alias -d <name>` removes one. |
 | `rotate` | Change the host's passphrase (the old one stops working immediately). |
 | `remove` | Delete the host and its content, and remove the local `.plandrop`. |
 | `delete <remote-path>` | Delete one file from the host, leaving everything else in place. |
@@ -395,6 +396,32 @@ The server address comes from the same domain resolution `create` uses (see
 it resolves from the `PLANDROP_DOMAIN` environment variable, the nearest `.plandrop`, or the
 per-user or system config.
 
+## alias
+
+Give a host a friendly hostname beside its generated one:
+
+```sh
+npx plandrop alias my-project      # add an alias, and print its URL
+npx plandrop alias                 # list this host's aliases
+npx plandrop alias -d my-project   # remove an alias
+```
+
+`https://my-project.plandrop.example.com/` then serves the same documents as the generated
+hostname, which keeps working. The host comes from the nearest `.plandrop`, and a host can
+have several aliases.
+
+- A name is 1 to 63 lowercase letters, digits or hyphens, and cannot start or end with a
+  hyphen.
+- A name that another host is using is refused. Remove it from that host first.
+- An alias is for reading. `upload` and every other write still go to the generated hostname.
+- The last alias you add is recorded in `.plandrop`, and `upload` prints its links (and
+  `--open` opens the host) under that name. If the host has several, name one again to
+  select it.
+- [`remove`](#remove) deletes the host's aliases with the host.
+
+> **An alias is easy to guess, and reads are open to anyone who can reach the server.** On a
+> public server, giving a host an alias gives up the privacy of its random hostname.
+
 ## rotate
 
 ```sh
@@ -411,7 +438,7 @@ leave the host and your `.plandrop` untouched.
 npx plandrop remove
 ```
 
-Deletes the host (its content and credentials) and removes the local `.plandrop`. After
+Deletes the host (its content, credentials and aliases) and removes the local `.plandrop`. After
 this, the host URL returns 404 and writes are rejected. Wrong credentials change nothing.
 
 ## delete
@@ -502,6 +529,7 @@ A small JSON file written at mode `0600` in the directory where you ran `create`
   "domain": "https://plandrop.example.com",
   "host": "<generated-label>",
   "passphrase": "<generated-passphrase>",
+  "alias": "my-project",
   "hookWatch": "docs/**/*.html",
   "hookPublish": "root",
   "localRoot": "docs",
@@ -509,9 +537,12 @@ A small JSON file written at mode `0600` in the directory where you ran `create`
 }
 ```
 
-Subsequent commands (`upload`, `rotate`, `remove`) find the nearest `.plandrop` by checking
+Subsequent commands (`upload`, `alias`, `rotate`, `remove`) find the nearest `.plandrop` by checking
 the current directory, then each of its parent directories in turn — so you can run them
 from anywhere inside the project.
+
+`alias` is present only when the host has been given one, and is the name `upload` prints
+links under (see [alias](#alias)).
 
 `hookWatch` and `hookPublish` (plus `localRoot`, present only when `hookPublish` is
 `"root"`) record the autosync hook's watch glob and publish root the last time `create` or

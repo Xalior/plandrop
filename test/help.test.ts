@@ -7,6 +7,7 @@ import { run as hooks } from '../src/commands/hooks';
 import { run as init } from '../src/commands/init';
 import { run as newdoc } from '../src/commands/newdoc';
 import { run as remove } from '../src/commands/remove';
+import { run as alias } from '../src/commands/alias';
 import { run as rotate } from '../src/commands/rotate';
 import { run as server } from '../src/commands/server';
 import { run as upload } from '../src/commands/upload';
@@ -86,7 +87,7 @@ describe('help command', () => {
 describe('per-command --help', () => {
   // --help routes to the same text whether intercepted at dispatch or inside
   // the command; both must exit 0 without touching fs/network.
-  it.each(['create', 'newdoc', 'upload', 'fixcss', 'rotate', 'remove', 'init', 'server', 'hooks'] as const)(
+  it.each(['create', 'newdoc', 'upload', 'fixcss', 'alias', 'rotate', 'remove', 'init', 'server', 'hooks'] as const)(
     'plandrop %s --help prints usage and exits 0',
     async (command) => {
       const { text } = captureStdout();
@@ -96,7 +97,7 @@ describe('per-command --help', () => {
     },
   );
 
-  const handlers = { create, newdoc, upload, fixcss, rotate, remove, init, server, hooks } as const;
+  const handlers = { create, newdoc, upload, fixcss, alias, rotate, remove, init, server, hooks } as const;
 
   it.each(Object.keys(handlers) as (keyof typeof handlers)[])(
     '%s short-circuits on --help in its own params',

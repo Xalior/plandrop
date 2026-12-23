@@ -25,6 +25,7 @@ interface Dotfile {
   domain: string;
   host: string;
   passphrase: string;
+  alias?: string;
   hookPublish?: string;
   localRoot?: string;
 }
@@ -230,5 +231,55 @@ describe('client remove', () => {
     expect(existsSync(join(cwd, '.plandrop'))).toBe(true);
     expect(readFileSync(authFile, 'utf8').includes(`${dotfile.host}:`)).toBe(true);
     expect(existsSync(join(dataDir, 'hosts', dotfile.host))).toBe(true);
+  });
+});
+
+describe('client alias', () => {
+  it('adds, lists and removes an alias of the .plandrop host', () => {
+    createHost();
+    const url = `${hostBaseUri(proxyBase, 'cli-alias')}/\n`;
+
+    const added = runCli(['alias', 'cli-alias'], { cwd, env: env() });
+    expect(added.status).toBe(0);
+    expect(added.stdout).toBe(url);
+    expect(runCli(['alias'], { cwd, env: env() }).stdout).toBe(url);
+
+    const removed = runCli(['alias', '-d', 'cli-alias'], { cwd, env: env() });
+    expect(removed.status).toBe(0);
+    expect(runCli(['alias'], { cwd, env: env() }).stdout).toBe('no aliases\n');
+  });
+
+  it('prints upload links under the recorded alias, and under the host once it is removed', () => {
+    const { host } = createHost();
+    writeFileSync(join(cwd, 'index.html'), 'x');
+    const upload = (...before: string[]): string => {
+      const result = runCli([...before, 'upload', 'index.html'], { cwd, env: env() });
+      expect(result.status).toBe(0);
+      return result.stdout;
+    };
+    const line = (label: string): string =>
+      `uploaded index.html → ${hostBaseUri(proxyBase, label)}/index.html\n`;
+
+    runCli(['alias', 'cli-link-one'], { cwd, env: env() });
+    runCli(['alias', 'cli-link-two'], { cwd, env: env() });
+    expect(upload()).toBe(line('cli-link-two'));
+    runCli(['alias', 'cli-link-one'], { cwd, env: env() });
+    expect(upload()).toBe(line('cli-link-one'));
+    runCli(['alias', '-d', 'cli-link-one'], { cwd, env: env() });
+    expect(upload()).toBe(line(host));
+  });
+
+  it('forgets a recorded alias the server does not list', () => {
+    const dotfile = createHost();
+    writeDotfile({ ...dotfile, alias: 'cli-gone' });
+    runCli(['alias'], { cwd, env: env() });
+    expect(readDotfile()).not.toHaveProperty('alias');
+  });
+
+  it("reports the server's reason when a name is refused", () => {
+    createHost();
+    const result = runCli(['alias', 'Bad_Name'], { cwd, env: env() });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('invalid alias');
   });
 });

@@ -11,7 +11,7 @@ The stack is three containers sharing one data volume:
 |---------|------|
 | **ingress** | A dockerised nginx. The only publicly-reachable control entry point: it serves `/.plandrop/*` template files and forwards `/api/*` requests to the control plane over the internal Docker network. Published on `PLANDROP_INGRESS_PORT`. |
 | **apache** | A dockerised Apache server using `mod_dav`. One dynamic virtual host (vhost) serves every subdomain: reads are open to anyone, and writes need the matching host's passphrase. Served content is static files only. It also serves the shared, read-only template files under `.plandrop/` for every subdomain — reachable from a document at any depth, not just the subdomain's root — and it refuses every write to anything named `.plandrop`, whether that is the shared path or the bare name on its own. This matters because the client keeps its own local credential file (holding your passphrase) under that same name; the block stops that file from ever landing on the host by accident. Published on `PLANDROP_APACHE_PORT`. |
-| **control** | A small Node/Hono service: the only writer of the shared content tree and the credentials file. It creates hosts (`create`) and changes or removes them (`rotate`, `remove`). Internal-only — reached solely through the ingress. |
+| **control** | A small Node/Hono service: the only writer of the shared content tree and the credentials file. It creates hosts (`create`) and changes or removes them (`rotate`, `remove`), and gives them friendly names (`alias`). Internal-only — reached solely through the ingress. |
 
 The ingress and apache speak **plain HTTP**. TLS and routing are provided by a reverse
 proxy you put in front (see [Ingress](#ingress)) — that part is deliberately out of scope
@@ -95,7 +95,7 @@ here `plandrop.example.com`:
 
 | Hostname | Send requests to | Purpose |
 |----------|-------------------|---------|
-| `plandrop.example.com` (the bare domain, no subdomain) | `http://<PLANDROP_BIND>:<PLANDROP_INGRESS_PORT>` | ingress — template files, and the control API (create / rotate / remove) |
+| `plandrop.example.com` (the bare domain, no subdomain) | `http://<PLANDROP_BIND>:<PLANDROP_INGRESS_PORT>` | ingress — template files, and the control API (create / alias / rotate / remove) |
 | `*.plandrop.example.com` | `http://<PLANDROP_BIND>:<PLANDROP_APACHE_PORT>` | apache — serves and accepts writes for each host |
 
 Three things the proxy must get right:
@@ -110,7 +110,7 @@ Three things the proxy must get right:
   configuration), and must allow a request body large enough for your documents (for
   example, nginx's `client_max_body_size` setting).
 
-The client connects to the bare domain for control calls (create, rotate, remove) and to
+The client connects to the bare domain for control calls (create, alias, rotate, remove) and to
 `<host>.domain` for uploading and reading documents; the proxy's hostname-based routing
 handles the rest. The control plane does not store any domain, and Apache identifies each
 host only by its label (the first part of the hostname), so the same stack works behind any

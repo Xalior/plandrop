@@ -12,6 +12,11 @@ export interface RotateResponse {
   passphrase: string;
 }
 
+/** Response from the control plane's alias list endpoint: bare labels, sorted. */
+export interface AliasesResponse {
+  aliases: string[];
+}
+
 /**
  * Response from the control plane's templates endpoint. `default` is the
  * concrete name `default` currently resolves to; `templates` is every available
